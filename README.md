@@ -28,6 +28,12 @@ available on request.
 
 ![Vintage curves, 17 SBA 7(a) approval-year cohorts](images/vintage.png)
 
+**MLOps: the scorecard runs as a monitored service**
+
+![MLOps architecture: training, JSON artifact, FastAPI container, scoring log and PSI monitor container](images/mlops_architecture.png)
+
+![PSI drift alarm: stable on train vs test, significant shift on an unusual batch of applicants](images/mlops_drift_alarm.png)
+
 ## Modules
 
 | Module | Topic | Data |
