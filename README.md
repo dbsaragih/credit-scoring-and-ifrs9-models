@@ -6,8 +6,29 @@ estimate the risk parameters, validate them, combine them into expected credit l
 scorecard as a monitored service.
 
 This public repository shows the methodology, results and charts. The full code base (feature
-engineering, WoE binning, validation library, lifetime PD, ECL engine, synthetic data generators and
-the MLOps service) is kept in a private repository and is available on request.
+engineering, WoE binning, validation library, lifetime PD, ECL engine, synthetic data generators,
+the MLOps service, and the vintage and roll-rate scripts) is kept in a private repository and is
+available on request.
+
+## Results at a glance
+
+**Credit scoring: does the score separate good from bad customers?**
+
+![Gini and KS on TRAIN and TEST, with the Excel cross-check](images/gini_ks_test.png)
+
+**Credit scoring: does risk fall band by band as the score rises?**
+
+![Bad rate by score band, TRAIN sample](images/score_band_risk_rank.png)
+
+**Early warning: where do accounts in each delinquency status go next month?**
+
+![Pooled roll-rate matrix, UCI Taiwan credit card accounts](images/roll_rate.png)
+
+**Early warning: are newer loan cohorts defaulting faster at the same age?**
+
+![Vintage curves, 17 SBA 7(a) approval-year cohorts](images/vintage.png)
+
+## Modules
 
 | Module | Topic | Data |
 |---|---|---|
@@ -19,6 +40,7 @@ the MLOps service) is kept in a private repository and is available on request.
 | 4 | ECL engine: SICR staging, 12-month and lifetime ECL, 3 weighted scenarios, sensitivities | Outputs of modules 2a and 3 |
 | 5 | Small-SME PD (5-year charge-off), vintage curves, industry and severity | SBA 7(a) loans ≤ USD 350k (US public domain) |
 | 6 | MLOps: scorecard served as a FastAPI service in Docker, 5 automated tests, PSI drift monitor | Output of module 1 |
+| 7 | Vintage and roll-rate analysis: monthly delinquency transitions and roll-forward trend; cumulative default by origination cohort | UCI Taiwan credit card; SBA 7(a) loans |
 
 ## What is in this repository
 
@@ -169,6 +191,26 @@ GDP shock. Monthly states: current, 1–30, 31–60, 61–90 DPD, default (90+),
 - Trained on the 30,000 real accounts (test Gini 0.464; slightly below module 1 because the service
   re-fits a lighter, self-contained version of the scorecard)
 
+## Module 7: Vintage and roll-rate analysis
+
+Two standard early-warning tools, each on the open dataset that supports it: roll rates need repeated
+monthly statuses (UCI Taiwan, April to September 2005), vintages need an origination date per loan
+(SBA 7(a)). Every figure was computed in both pandas and PostgreSQL and the results matched.
+
+**Roll rate (UCI Taiwan, 30,000 accounts, 5 pooled month-pairs)**
+- 93.9% of on-time accounts are still on time the next month; once behind, accounts are more likely to
+  stay behind or worsen than to recover (64.5% of 4+ months late accounts are still 4+ months late)
+- The monthly roll-forward rate from on time to late rose from 3.2% (April to May) to 11.1%
+  (August to September)
+- The "1 month late" row rests on only 34 accounts, a quirk of this dataset, and is not interpreted
+
+**Vintage (SBA 7(a), 17 approval-year cohorts 2010 to 2026, months on book 6 to 60)**
+- At 36 months on book, the 2022 cohort's cumulative default rate is 3.93% against 3.49% for 2016,
+  about 13% faster
+- The 2020 cohort has the lowest curve, consistent with pandemic relief support at the time
+- A cohort and checkpoint is shown only once it has at least 50 matured loans; 2024 and 2025 are still
+  too young to compare
+
 ## Repository layout
 
 ```
@@ -177,6 +219,7 @@ GDP shock. Monthly states: current, 1–30, 31–60, 61–90 DPD, default (90+),
 ├── scripts/
 │   ├── 00_download_data.py
 │   └── 01_taiwan_scorecard.py
+├── images/                 result slides shown in this README
 ├── outputs/
 │   ├── module1/              ROC, KS, IV, rank ordering, calibration
 │   ├── module2a/             recovery curves, LGD methods, time-in-default LGD, LGD distribution
